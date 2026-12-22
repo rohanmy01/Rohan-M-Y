@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<title>Unfiltered Hours: add photos</title>
+<style>
+body{margin:0;padding:24px;background:#140f33;color:#fff;font:16px/1.6 system-ui,sans-serif}
+main{max-width:440px;margin:auto}label{display:block;margin:18px 0 6px}
+input,select,button{width:100%;box-sizing:border-box;padding:13px;border-radius:12px;border:1px solid #fff5;background:#211a4d;color:#fff;font:inherit}
+button{margin-top:22px;background:#c6ff5e;color:#140f33;font-weight:700;cursor:pointer}button:disabled{opacity:.5}
+progress{width:100%;margin-top:16px}a{color:#7df9e9}
+</style></head><body><main>
+<h1>Add photos</h1>
+<label for="token">GitHub token</label><input id="token" type="password" autocomplete="off">
+<label for="kind">Collection</label>
+<select id="kind"><option value="sunrise">Sandhya: sunrise & sunset</option><option value="moon">Chandra-Tara: moon & stars</option><option value="tree">Vana-Pushpa: trees & flowers</option><option value="cloud">Megha-Akasha: clouds & skies</option><option value="rain">Varsha-Pratibimba: rain & reflections</option><option value="travel">Yatra-Vastu: travel & architecture</option><option value="small">Sukshma: small details</option></select>
+<label for="files">Photos</label><input id="files" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+<button id="go">Upload photos</button>
+<progress id="bar" value="0" max="1"></progress>
+<p id="msg" aria-live="polite"></p>
+<p><a href="./">Back to my site</a></p>
+</main>
+<script>
+const $=s=>document.getElementById(s),api='https://api.github.com/repos/rohanmy01/Rohan-M-Y/contents/photos/';
+// Shrinks to 1600px and re-saves as JPEG, which drops location data
+async function shrink(file){const img=await createImageBitmap(file,{imageOrientation:'from-image'}),k=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.82).split(',')[1]}
+$('go').onclick=async()=>{const token=$('token').value.trim(),files=[...$('files').files];
+if(!token||!files.length){$('msg').textContent='Add your token and choose at least one photo.';return}
+$('go').disabled=true;$('bar').max=files.length;$('bar').value=0;let ok=0,fail=[];
+for(const[i,f]of files.entries()){$('msg').textContent=`Uploading ${i+1} of ${files.length}…`;
+try{const name=`${$('kind').value}-${Date.now()}-${i}.jpg`;
+const r=await fetch(api+name,{method:'PUT',headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'},body:JSON.stringify({message:'Add '+name,content:await shrink(f)})});
+if(!r.ok)throw new Error(r.status===401?'token not accepted':r.status===403||r.status===404?'token has no write access, or GitHub limit reached':'error '+r.status);ok++}
+catch(e){fail.push(f.name+' ('+e.message+')')}
+$('bar').value=i+1}
+$('msg').textContent=`${ok} uploaded. They appear on your site in a few minutes.`+(fail.length?' Failed: '+fail.join(', '):'');
+$('go').disabled=false;$('files').value=''};
+</script></body></html>
